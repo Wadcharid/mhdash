@@ -106,19 +106,22 @@
                 <p class="text-[9px] text-slate-500 text-center mt-1">ค่าขอบเขตควบคุม CWT KPI</p>
             </div>
 
-            <!-- Water Loss -->
-            <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-emerald-500/30">
-                <div class="flex justify-between items-start">
-                    <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
-                        <i class="fa-solid fa-chart-line-down text-lg xl:text-xl"></i>
-                    </div>
-                    <div class="text-right"><p class="text-[10px] text-slate-400 font-medium">เป้าหมาย &lt; 5.0%</p></div>
-                </div>
-                <div class="mt-2">
-                    <span id="waterLossVal" class="text-xl xl:text-2xl font-black text-emerald-400">-</span>
-                    <p class="text-xs font-semibold text-slate-400 mt-1">Water Loss (สูญเสียเฉลี่ย)</p>
-                </div>
-            </div>
+            
+ <!-- Water Loss -->
+<div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-emerald-500/30">
+    <div class="flex justify-between items-start">
+        <!-- แก้ไขบรรทัดนี้: เพิ่มไอคอน fa-chart-line และใส่ลูกศรลงซ่อนไว้ด้านในด้านล่างครับ -->
+        <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20 flex items-center justify-center gap-0.5">
+            <i class="fa-solid fa-chart-line"></i>
+            <i class="fa-solid fa-arrow-down text-[10px]"></i>
+        </div>
+        <div class="text-right"><p class="text-[10px] text-slate-400 font-medium">เป้าหมาย &lt; 5.0%</p></div>
+    </div>
+    <div class="mt-3">
+        <span id="waterLossVal" class="text-xl xl:text-2xl font-black text-emerald-400">-</span>
+        <p class="text-xs font-semibold text-slate-400 mt-1">Water Loss (สูญเสียเฉลี่ย)</p>
+    </div>
+</div>
 
             <!-- SEC -->
             <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-fuchsia-500/30">
@@ -335,16 +338,17 @@
                         <input type="date" id="startDate" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:border-sky-500">
                         <span class="text-slate-500">ถึง</span>
                         <input type="date" id="endDate" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:border-sky-500">
-                        <button onclick="applyDateRange()" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-1 rounded-md transition-all active:scale-95">ค้นหา</button>
+                        <!-- ปุ่มค้นหาต้องไม่มีคลาส timeframe-btn ปนอยู่เด็ดขาดครับ -->
+<button onclick="applyDateRange()" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-1 rounded-md transition-all active:scale-95">ค้นหา</button>
                     </div>
                 </div>
 
                 <div class="flex flex-col sm:flex-row lg:flex-col justify-between items-end gap-1.5 text-right w-full lg:w-auto">
                     <div class="text-xs text-slate-500 flex items-center gap-1.5">
                         <i class="fa-solid fa-shield-halved text-emerald-400"></i>
-                        <span>ระบบรายงานน้ำประปาอัจฉริยะ (MWA Smart Dashboard v2.6)</span>
+                        <span>ระบบรายงานประจำวัน (MWA Smart Dashboard v0.67)</span>
                     </div>
-                    <span class="font-mono text-[10px] text-slate-600 tracking-wider">P-HS-HACCP-REV-15 REV 03 • CONFIDENTIAL</span>
+                    <span class="font-mono text-[10px] text-slate-600 tracking-wider">F-MS-HACCP-กผจ-15 REV 04 • CONFIDENTIAL</span>
                 </div>
             </div>
         </footer>

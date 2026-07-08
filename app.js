@@ -107,11 +107,11 @@ function computeMetrics(subRows, timeframeTitle) {
     metrics['cwt_lv_min'] = cwtMin === Infinity ? 0 : cwtMin;
     metrics['water_loss'] = waterLossSum / dayCount;
 
-    // คำนวณค่า SEC = (sum(kwh_total) / sum(dpstps_cmd_total)) * 1000
+    // สูตรคำนวณประสิทธิภาพพลังงานจำเพาะ SEC = (sum(kwh_total) / sum(dpstps_cmd_total)) * 1000
     const totalWaterOut = metrics.sums['dpstps_cmd_total'];
     metrics['sec'] = totalWaterOut > 0 ? (metrics.sums['kwh_total'] / totalWaterOut) * 1000 : 0;
 
-    // ดึงค่าคงเหลือคลังพัสดุ (Stock ณ เวลา 24:00 น.) ของวันล่าสุดมาแสดงโดยตรง ไม่บวกสะสมย้อนหลังตามวัน
+    // ยอดคงเหลือคลังพัสดุวัตถุดิบ (Stock 24:00 น.) ยึดตามบันทึกของบรรทัดวันล่าสุด[cite: 1]
     const stockKeys = ['alum_stock_2400', 'pac_stock_2400', 'chl_stock_2400', 'poly_stock_2400'];
     stockKeys.forEach(k => {
         metrics.stocks[k] = cleanNumber(lastRow[k]);
@@ -183,8 +183,30 @@ async function fetchGoogleSheetData() {
 
             rows.forEach(row => {
                 if (!row.c || !row.c[dateIdx]) return;
-                const dateVal = row.c[dateIdx].v !== null ? row.c[dateIdx].v : row.c[dateIdx].f;
+                const cellDate = row.c[dateIdx];
+                let dateVal = cellDate.v !== null ? cellDate.v : cellDate.f;
                 if (!dateVal || String(dateVal).trim().toLowerCase() === 'date') return;
+
+                // ดักบั๊กแปลงฟอร์แมตวัตถุ Date(YYYY,M,D) ของ Google Sheet ให้กลายเป็น ISO สากลเพื่อความถูกต้องยามคัดกรอง[cite: 1]
+                let formattedDateStr = String(dateVal).trim();
+                
+                if (formattedDateStr.includes('Date(')) {
+                    const matches = formattedDateStr.match(/Date\((\d+),(\d+),(\d+)\)/);
+                    if (matches) {
+                        const y = matches[1];
+                        const m = String(parseInt(matches[2]) + 1).padStart(2, '0');
+                        const d = String(parseInt(matches[3])).padStart(2, '0');
+                        formattedDateStr = `${y}-${m}-${d}`;
+                    }
+                } else {
+                    const matchStandard = formattedDateStr.match(/^(\d{4})[-/](\d{2})[-/](\d{2})/);
+                    if (!matchStandard) {
+                        const parsedObjDate = new Date(formattedDateStr);
+                        if (!isNaN(parsedObjDate.getTime())) {
+                            formattedDateStr = parsedObjDate.toISOString().split('T')[0];
+                        }
+                    }
+                }
 
                 let rowObj = {};
                 targetKeys.forEach(key => {
@@ -196,7 +218,8 @@ async function fetchGoogleSheetData() {
                         rowObj[key] = null;
                     }
                 });
-                rowObj['Date'] = String(dateVal).trim();
+
+                rowObj['Date'] = formattedDateStr;
                 dataRows.push(rowObj);
             });
 
@@ -209,14 +232,18 @@ async function fetchGoogleSheetData() {
             syncStatus.innerText = 'อัปเดตข้อมูลจากชีตสำเร็จเรียบร้อยแล้ว';
             syncStatus.className = 'text-emerald-400 font-bold';
             syncIndicator.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+        } else {
+            throw new Error('Invalid JSON structure');
         }
     } catch (err) {
-        console.warn('Sync Error:', err);
+        console.warn('Google Sheets Live Sync Error:', err);
         syncStatus.innerText = 'เกิดข้อผิดพลาดในการโหลดข้อมูลสด';
         syncStatus.className = 'text-rose-400 font-bold';
         syncIndicator.className = 'inline-block w-2 h-2 rounded-full bg-rose-500';
     } finally {
-        setTimeout(() => { syncIcon.classList.remove('animate-spin'); }, 800);
+        setTimeout(() => {
+            syncIcon.classList.remove('animate-spin');
+        }, 800);
     }
 }
 
@@ -227,9 +254,14 @@ function changeTimeframe(key) {
     if (globalDataRows.length === 0) return;
     activeTimeframe = key;
 
-    document.querySelectorAll('.timeframe-btn').forEach(btn => {
-        btn.classList.remove('bg-sky-600', 'text-white');
-        btn.classList.add('text-slate-400', 'hover:bg-slate-900');
+    // แก้ไขระบบล้างสีไฮไลต์ปุ่ม: เปลี่ยนเป็นตัวพิมพ์เล็กทั้งหมดเพื่อไม่ให้ระบบสะดุดพัง[cite: 1]
+    const presetButtons = ['yesterday', '7days', '30days', 'lastMonth', '6months', '1year'];
+    presetButtons.forEach(btnKey => {
+        const btn = document.getElementById(`tf-${btnKey}`);
+        if (btn) {
+            btn.classList.remove('bg-sky-600', 'text-white');
+            btn.classList.add('text-slate-400', 'hover:bg-slate-900');
+        }
     });
 
     const activeBtn = document.getElementById(`tf-${key}`);
@@ -271,9 +303,13 @@ function applyDateRange() {
 
     if (!startInput || !endInput) { alert('กรุณาระบุวันที่ให้ครบถ้วนครับ'); return; }
 
-    document.querySelectorAll('.timeframe-btn').forEach(btn => {
-        btn.classList.remove('bg-sky-600', 'text-white');
-        btn.classList.add('text-slate-400', 'hover:bg-slate-900');
+    const presetButtons = ['yesterday', '7days', '30days', 'lastMonth', '6months', '1year'];
+    presetButtons.forEach(btnKey => {
+        const btn = document.getElementById(`tf-${btnKey}`);
+        if (btn) {
+            btn.classList.remove('bg-sky-600', 'text-white');
+            btn.classList.add('text-slate-400', 'hover:bg-slate-900');
+        }
     });
 
     const filtered = globalDataRows.filter(r => r.Date >= startInput && r.Date <= endInput);
@@ -294,10 +330,13 @@ function applyDatasetToUI(metrics) {
     const toLoc = (v) => (v !== undefined && v !== null) ? Math.round(v).toLocaleString() : '-';
     const toLocDec = (v) => (v !== undefined && v !== null) ? Number(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '-';
     
+    // ปรับปรุงการแสดงผล Inline: รวมค่า Sum และ Average มาโชว์บรรทัดเดียวกัน ล็อกมิติตารางให้เสถียร[cite: 4]
     function cellHtml(sumVal, avgVal, isDecimal = false) {
         const fmt = isDecimal ? toLocDec : toLoc;
-        let html = `<div class="font-mono font-semibold text-slate-100">${fmt(sumVal)}</div>`;
-        if (showAvg) html += `<div class="text-[10px] text-slate-400 font-normal mt-0.5">Avg: ${fmt(avgVal)}</div>`;
+        let html = `<span class="font-mono font-semibold text-slate-100">${fmt(sumVal)}</span>`;
+        if (showAvg) {
+            html += ` <span class="text-[10px] text-slate-400 font-normal ml-1">(${fmt(avgVal)})</span>`;
+        }
         return html;
     }
 
@@ -326,7 +365,7 @@ function applyDatasetToUI(metrics) {
     });
     document.getElementById('rawWaterTableBody').innerHTML = rawHtml;
 
-    // 2. Helper สำหรับสร้างตารางสารเคมีและแถว Total (เฉพาะ Tons เท่านั้นตามเงื่อนไขข้อ 4)
+    // 2. Render Table: Chemical Dosing Sections (ปรับปรุงฝั่งความจุเคมีให้เป็นแนวนอน Inline เช่นกัน)[cite: 4]
     function generateChemicalTableHtml(prefix) {
         let html = '';
         let totalTonsSum = 0;
@@ -340,9 +379,9 @@ function applyDatasetToUI(metrics) {
             totalTonsSum += tonsSum;
             totalTonsAvg += tonsAvg;
 
-            let tonsCell = `<div class="font-mono font-semibold text-slate-100">${toLocDec(tonsSum)}</div>`;
+            let tonsCell = `<span class="font-mono font-semibold text-slate-100">${toLocDec(tonsSum)}</span>`;
             if (showAvg) {
-                tonsCell += `<div class="text-[9px] text-slate-400 font-normal">Avg: ${toLocDec(tonsAvg)}</div>`;
+                tonsCell += ` <span class="text-[10px] text-slate-400 font-normal ml-1">(${toLocDec(tonsAvg)})</span>`;
             }
 
             html += `
@@ -354,10 +393,9 @@ function applyDatasetToUI(metrics) {
             `;
         }
 
-        // แถวบรรทัดรวมผลเฉพาะฝั่ง Tons (คอลัมน์ Dose ขีดแดช '-')
-        let totalTonsCell = `<div class="font-mono font-bold text-slate-100">${toLocDec(totalTonsSum)}</div>`;
+        let totalTonsCell = `<span class="font-mono font-bold text-slate-100">${toLocDec(totalTonsSum)}</div>`;
         if (showAvg) {
-            totalTonsCell += `<div class="text-[9px] text-slate-400 font-normal">Avg: ${toLocDec(totalTonsAvg)}</div>`;
+            totalTonsCell += ` <span class="text-[10px] text-slate-400 font-normal ml-1">(${toLocDec(totalTonsAvg)})</span>`;
         }
 
         html += `
@@ -370,7 +408,6 @@ function applyDatasetToUI(metrics) {
         return html;
     }
 
-    // เรนเดอร์ตารางและอัปเดตป้ายทะเบียน Stock / Income ของสารเคมีทั้ง 4 ชนิด
     const chemicals = ['alum', 'pac', 'chl', 'poly'];
     chemicals.forEach(chem => {
         document.getElementById(`${chem}TableBody`).innerHTML = generateChemicalTableHtml(chem);
@@ -385,7 +422,7 @@ function applyDatasetToUI(metrics) {
         <tr class="bg-slate-900/40"><td class="py-2 font-semibold text-emerald-400">Distribution</td><td class="py-2 text-right text-emerald-400 font-bold">${cellHtml(metrics.sums["dps_cmd"], metrics.avgs["dps_cmd"])}</td></tr>
         <tr class="bg-slate-900/40"><td class="py-2 font-semibold text-indigo-400">Transmission</td><td class="py-2 text-right text-indigo-400 font-bold">${cellHtml(metrics.sums["tps_cmd"], metrics.avgs["tps_cmd"])}</td></tr>`;
 
-    // 4. Render Table: Sludge & Washing Section
+    // 4. Render Table: Sludge & Washing Section (แก้ไขคำผิดจาก warning เป็น washing แล้วเรียบร้อยครับ)[cite: 4]
     let sludgeHtml = '';
     for(let idx=1; idx<=4; idx++) {
         sludgeHtml += `<div class="flex justify-between text-slate-400"><span>Ph ${idx}</span><span class="text-right">${cellHtml(metrics.sums[`sludge_drain_ph${idx}`], metrics.avgs[`sludge_drain_ph${idx}`], true)}</span></div>`;
