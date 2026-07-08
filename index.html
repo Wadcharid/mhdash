@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รายงานการผลิตน้ำประจำวัน - โรงงานผลิตน้ำมหาสวัสดิ์</title>
+    <!-- Tailwind CSS & Font Awesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- เชื่อมโยงไปยังไฟล์ CSS ที่แยกออกมา -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-2 xl:p-4 text-slate-100 min-h-screen flex items-center justify-center">
+
+    <div id="mainDashboard" class="w-full max-w-[1680px] mx-auto bg-slate-900 rounded-3xl p-4 xl:p-6 border border-slate-800 flex flex-col justify-between aspect-16-9-container card-shadow overflow-y-auto xl:overflow-hidden">
+        
+        <!-- Header Section -->
+        <header class="flex flex-col sm:flex-row justify-between items-center border-b border-slate-800 pb-3 mb-3 xl:mb-4 gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-sky-500/10 p-2.5 rounded-xl border border-sky-500/20 text-sky-400">
+                    <i class="fa-solid fa-water-ladder text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg xl:text-2xl font-bold text-slate-100 tracking-wide">รายงานการผลิตน้ำประจำวัน โรงงานผลิตน้ำมหาสวัสดิ์</h1>
+                    <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+                        <span>ประจำวันที่ : <span id="currentDate" class="font-semibold text-sky-400">กำลังโหลด...</span></span>
+                        <span class="text-slate-600">•</span>
+                        <span class="flex items-center gap-1">
+                            <span id="syncIndicator" class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            <span id="syncStatus">กำลังเชื่อมต่อ Google Sheets...</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="bg-slate-950/60 border border-slate-800 rounded-lg px-3 py-1.5 flex items-center gap-2 text-xs text-slate-300">
+                    <i class="fa-solid fa-table-list text-sky-400"></i>
+                    <span>ระบบรายงานสด (Sheet: Data)</span>
+                </div>
+                <button onclick="fetchGoogleSheetData()" class="bg-sky-600 hover:bg-sky-500 text-white font-medium text-xs py-2 px-3.5 rounded-lg flex items-center gap-1.5 transition-all shadow-md shadow-sky-900/20 active:scale-95">
+                    <i id="syncIcon" class="fa-solid fa-arrows-rotate"></i>
+                    <span>ดึงข้อมูลล่าสุด</span>
+                </button>
+                <button onclick="toggleTheme()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-xs p-2 rounded-lg flex items-center justify-center transition-all active:scale-95" title="เปลี่ยนโหมดสี Light/Dark">
+                    <i id="themeIcon" class="fa-solid fa-sun text-amber-400"></i>
+                </button>
+                <span class="hidden xl:inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs px-2.5 py-1.5 rounded-lg font-medium">
+                    <i class="fa-solid fa-expand"></i> สัดส่วนแบบ 16:9
+                </span>
+            </div>
+        </header>
+
+        <!-- KPI Cards Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 xl:gap-4 mb-3 xl:mb-4">
+            <!-- Raw Water -->
+            <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-sky-500/30">
+                <div class="flex justify-between items-start">
+                    <div class="p-2 bg-sky-500/10 text-sky-400 rounded-xl border border-sky-500/20">
+                        <i class="fa-solid fa-droplet text-lg xl:text-xl"></i>
+                    </div>
+                    <div class="text-right"><p class="text-[10px] text-slate-400 font-medium">หน่วย: ลบ.ม.</p></div>
+                </div>
+                <div class="mt-2">
+                    <div class="flex flex-col">
+                        <span id="rawWaterVal" class="text-xl xl:text-2xl font-black text-slate-100">-</span>
+                        <span id="rawWaterAvg" class="text-[11px] text-sky-400 font-semibold mt-0.5 hidden"></span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-slate-400 mt-1">ปริมาณน้ำดิบรวม (Raw Water)</h3>
+                </div>
+            </div>
+
+            <!-- Service Water -->
+            <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-indigo-500/30">
+                <div class="flex justify-between items-start">
+                    <div class="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl border border-indigo-500/20">
+                        <i class="fa-solid fa-faucet-drip text-lg xl:text-xl"></i>
+                    </div>
+                    <div class="text-right"><p class="text-[10px] text-slate-400 font-medium">หน่วย: ลบ.ม.</p></div>
+                </div>
+                <div class="mt-2">
+                    <div class="flex flex-col">
+                        <span id="serviceWaterVal" class="text-xl xl:text-2xl font-black text-slate-100">-</span>
+                        <span id="serviceWaterAvg" class="text-[11px] text-indigo-400 font-semibold mt-0.5 hidden"></span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-slate-400 mt-1">ปริมาณน้ำจ่ายรวม (Service Water)</h3>
+                </div>
+            </div>
+
+            <!-- CWT Level -->
+            <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-amber-500/30">
+                <div class="flex justify-between items-center mb-0.5">
+                    <h3 class="text-xs font-bold text-slate-300">ระดับน้ำถังน้ำใส (CWT Level)</h3>
+                </div>
+                <div class="flex items-center justify-around py-1 bg-slate-900/50 rounded-xl border border-slate-800/40 mt-1">
+                    <div class="text-center">
+                        <div class="text-[9px] text-emerald-400 font-bold flex items-center gap-1 justify-center"><i class="fa-solid fa-caret-up"></i> MAX</div>
+                        <div class="text-lg font-bold text-slate-100"><span id="cwtMaxVal">-</span> <span class="text-[10px] text-slate-400 font-normal">ม.</span></div>
+                    </div>
+                    <div class="h-6 w-px bg-slate-800"></div>
+                    <div class="text-center">
+                        <div class="text-[9px] text-rose-400 font-bold flex items-center gap-1 justify-center"><i class="fa-solid fa-caret-down"></i> MIN</div>
+                        <div class="text-lg font-bold text-slate-100"><span id="cwtMinVal">-</span> <span class="text-[10px] text-slate-400 font-normal">ม.</span></div>
+                    </div>
+                </div>
+                <p class="text-[9px] text-slate-500 text-center mt-1">ค่าขอบเขตควบคุม CWT KPI</p>
+            </div>
+
+            <!-- Water Loss -->
+            <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-emerald-500/30">
+                <div class="flex justify-between items-start">
+                    <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">
+                        <i class="fa-solid fa-chart-line-down text-lg xl:text-xl"></i>
+                    </div>
+                    <div class="text-right"><p class="text-[10px] text-slate-400 font-medium">เป้าหมาย &lt; 5.0%</p></div>
+                </div>
+                <div class="mt-2">
+                    <span id="waterLossVal" class="text-xl xl:text-2xl font-black text-emerald-400">-</span>
+                    <p class="text-xs font-semibold text-slate-400 mt-1">Water Loss (สูญเสียเฉลี่ย)</p>
+                </div>
+            </div>
+
+            <!-- SEC -->
+            <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl flex flex-col justify-between transition-all hover:border-fuchsia-500/30">
+                <div class="flex justify-between items-start">
+                    <div class="p-2 bg-fuchsia-500/10 text-fuchsia-400 rounded-xl border border-fuchsia-500/20">
+                        <i class="fa-solid fa-bolt text-lg xl:text-xl"></i>
+                    </div>
+                    <div class="text-right"><p class="text-[10px] text-slate-400 font-medium">หน่วย: kWh/m³</p></div>
+                </div>
+                <div class="mt-2">
+                    <span id="secVal" class="text-xl xl:text-2xl font-black text-fuchsia-400">-</span>
+                    <p class="text-xs font-semibold text-slate-400 mt-1">SEC (ประสิทธิภาพพลังงาน)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Section: Main Content Area -->
+        <div class="flex flex-col gap-3 xl:gap-4 flex-grow justify-between items-stretch mb-3 xl:mb-4">
+            
+            <!-- แถวที่ 1 (สถานีหลัก): 3 คอลัมน์ -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 xl:gap-5 items-stretch h-[48%]">
+                <!-- บล็อก 1: Raw Water Station -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-2xl p-3.5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <h2 class="text-sm xl:text-base font-bold text-slate-200 flex items-center gap-2"><i class="fa-solid fa-square-poll-horizontal text-sky-400"></i> สถานีสูบน้ำดิบ (Raw Water Station)</h2>
+                            <span class="text-[11px] text-slate-500">หน่วย: ลบ.ม.</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs xl:text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 font-semibold">
+                                        <th class="pb-1">Phase</th>
+                                        <th class="pb-1 text-right">ปริมาณรวม (เฉลี่ยรายวัน)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rawWaterTableBody" class="divide-y divide-slate-800/60 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- บล็อก 2: Service & Distribution -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-2xl p-3.5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <h2 class="text-sm xl:text-base font-bold text-slate-200 flex items-center gap-2"><i class="fa-solid fa-server text-indigo-400"></i> สถานีสูบจ่ายและส่งน้ำ (Service & Distribution)</h2>
+                            <span class="text-[11px] text-slate-500">หน่วย: ลบ.ม.</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs xl:text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 font-semibold">
+                                        <th class="pb-1">รายการ / Line</th>
+                                        <th class="pb-1 text-right">ปริมาณรวม (เฉลี่ยรายวัน)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="serviceWaterTableBody" class="divide-y divide-slate-800/60 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- บล็อก 3: Sludge & Washing Section -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-2xl p-3.5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <h2 class="text-sm xl:text-base font-bold text-slate-200 flex items-center gap-2"><i class="fa-solid fa-circle-nodes text-emerald-400"></i> ปริมาณน้ำทิ้ง/ล้างกรอง</h2>
+                            <span class="text-[11px] text-slate-500">หน่วย: ลบ.ม.</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-slate-900/50 p-2 rounded-xl border border-slate-800/40">
+                                <h3 class="text-xs font-bold text-teal-400 mb-1 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>ระบายตะกอน</h3>
+                                <div id="sludgeContainer" class="space-y-1 text-xs"></div>
+                            </div>
+                            <div class="bg-slate-900/50 p-2 rounded-xl border border-slate-800/40">
+                                <h3 class="text-xs font-bold text-sky-400 mb-1 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>ล้างบ่อกรอง</h3>
+                                <div id="washingContainer" class="space-y-1 text-xs"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- แถวที่ 2 (Chemical Dosing Section): 4 คอลัมน์พร้อมข้อมูลคลัง Stock & Income -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 xl:gap-5 items-stretch h-[48%]">
+                <!-- บล็อก 1: สารส้ม (Alum Dosing) -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <h2 class="text-xs xl:text-sm font-bold text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-flask text-amber-400"></i> การจ่ายสารส้ม (Alum)</h2>
+                            <span class="text-[10px] text-slate-500 font-mono">Tons / mg/L</span>
+                        </div>
+                        <!-- Stock & Income Sub-bar -->
+                        <div class="flex justify-between items-center text-[10px] bg-slate-900/60 p-1 rounded-xl mb-1.5 border border-slate-800/40">
+                            <div class="pl-1 text-slate-400">รับเข้า: <span id="alumIncome" class="font-mono text-emerald-400 font-bold">-</span> T</div>
+                            <div class="w-px h-2.5 bg-slate-800"></div>
+                            <div class="pr-1 text-slate-400">คงเหลือ: <span id="alumStock" class="font-mono text-sky-400 font-bold">-</span> T</div>
+                        </div>
+                        <div class="overflow-y-auto max-h-[105px] xl:max-h-[125px]">
+                            <table class="w-full text-left text-[11px] xl:text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 font-semibold sticky top-0 bg-slate-900/20">
+                                        <th class="pb-0.5">Phase</th>
+                                        <th class="pb-0.5 text-right">ปริมาณ (Tons)</th>
+                                        <th class="pb-0.5 text-right">โดส (mg/L)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="alumTableBody" class="divide-y divide-slate-800/40 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- บล็อก 2: PAC Dosing -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <h2 class="text-xs xl:text-sm font-bold text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-flask-vials text-orange-400"></i> การจ่าย PAC (PAC Dosing)</h2>
+                            <span class="text-[10px] text-slate-500 font-mono">Tons / mg/L</span>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] bg-slate-900/60 p-1 rounded-xl mb-1.5 border border-slate-800/40">
+                            <div class="pl-1 text-slate-400">รับเข้า: <span id="pacIncome" class="font-mono text-emerald-400 font-bold">-</span> T</div>
+                            <div class="w-px h-2.5 bg-slate-800"></div>
+                            <div class="pr-1 text-slate-400">คงเหลือ: <span id="pacStock" class="font-mono text-sky-400 font-bold">-</span> T</div>
+                        </div>
+                        <div class="overflow-y-auto max-h-[105px] xl:max-h-[125px]">
+                            <table class="w-full text-left text-[11px] xl:text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 font-semibold sticky top-0 bg-slate-900/20">
+                                        <th class="pb-0.5">Phase</th>
+                                        <th class="pb-0.5 text-right">ปริมาณ (Tons)</th>
+                                        <th class="pb-0.5 text-right">โดส (mg/L)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pacTableBody" class="divide-y divide-slate-800/40 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- บล็อก 3: คลอรีน (Chlorine Dosing) -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <h2 class="text-xs xl:text-sm font-bold text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-biohazard text-lime-400"></i> การจ่ายคลอรีน (Chlorine)</h2>
+                            <span class="text-[10px] text-slate-500 font-mono">Tons / mg/L</span>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] bg-slate-900/60 p-1 rounded-xl mb-1.5 border border-slate-800/40">
+                            <div class="pl-1 text-slate-400">รับเข้า: <span id="chlIncome" class="font-mono text-emerald-400 font-bold">-</span> T</div>
+                            <div class="w-px h-2.5 bg-slate-800"></div>
+                            <div class="pr-1 text-slate-400">คงเหลือ: <span id="chlStock" class="font-mono text-sky-400 font-bold">-</span> T</div>
+                        </div>
+                        <div class="overflow-y-auto max-h-[105px] xl:max-h-[125px]">
+                            <table class="w-full text-left text-[11px] xl:text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 font-semibold sticky top-0 bg-slate-900/20">
+                                        <th class="pb-0.5">Phase</th>
+                                        <th class="pb-0.5 text-right">ปริมาณ (Tons)</th>
+                                        <th class="pb-0.5 text-right">โดส (mg/L)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="chlTableBody" class="divide-y divide-slate-800/40 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- บล็อก 4: Polymer Dosing -->
+                <div class="bg-slate-950/30 border border-slate-800/80 rounded-2xl p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <h2 class="text-xs xl:text-sm font-bold text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-bezier-curve text-fuchsia-400"></i> การจ่าย Polymer</h2>
+                            <span class="text-[10px] text-slate-500 font-mono">Tons / mg/L</span>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] bg-slate-900/60 p-1 rounded-xl mb-1.5 border border-slate-800/40">
+                            <div class="pl-1 text-slate-400">รับเข้า: <span id="polyIncome" class="font-mono text-emerald-400 font-bold">-</span> T</div>
+                            <div class="w-px h-2.5 bg-slate-800"></div>
+                            <div class="pr-1 text-slate-400">คงเหลือ: <span id="polyStock" class="font-mono text-sky-400 font-bold">-</span> T</div>
+                        </div>
+                        <div class="overflow-y-auto max-h-[105px] xl:max-h-[125px]">
+                            <table class="w-full text-left text-[11px] xl:text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 font-semibold sticky top-0 bg-slate-900/20">
+                                        <th class="pb-0.5">Phase</th>
+                                        <th class="pb-0.5 text-right">ปริมาณ (Tons)</th>
+                                        <th class="pb-0.5 text-right">โดส (mg/L)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="polyTableBody" class="divide-y divide-slate-800/40 text-slate-300"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer Section -->
+        <footer class="mt-1 border-t border-slate-800 pt-3">
+            <div class="flex flex-col lg:flex-row gap-4 justify-between items-center">
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                    <div class="flex flex-wrap gap-1 bg-slate-950/60 border border-slate-800 p-1 rounded-xl">
+                        <button onclick="changeTimeframe('yesterday')" id="tf-yesterday" class="timeframe-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-center bg-sky-600 text-white transition-all">Yesterday</button>
+                        <button onclick="changeTimeframe('7days')" id="tf-7days" class="timeframe-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-center text-slate-400 hover:bg-slate-900 transition-all">7 Days</button>
+                        <button onclick="changeTimeframe('30days')" id="tf-30days" class="timeframe-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-center text-slate-400 hover:bg-slate-900 transition-all">30 Days</button>
+                        <button onclick="changeTimeframe('lastMonth')" id="tf-lastMonth" class="timeframe-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-center text-slate-400 hover:bg-slate-900 transition-all">Last Month</button>
+                        <button onclick="changeTimeframe('6months')" id="tf-6months" class="timeframe-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-center text-slate-400 hover:bg-slate-900 transition-all">Last 6 Months</button>
+                        <button onclick="changeTimeframe('1year')" id="tf-1year" class="timeframe-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-center text-slate-400 hover:bg-slate-900 transition-all">1 Year</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-slate-950/60 border border-slate-800 p-1 rounded-xl text-xs">
+                        <span class="text-slate-400 pl-1 font-semibold hidden sm:inline">ระบุช่วงวันที่:</span>
+                        <input type="date" id="startDate" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:border-sky-500">
+                        <span class="text-slate-500">ถึง</span>
+                        <input type="date" id="endDate" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200 focus:outline-none focus:border-sky-500">
+                        <button onclick="applyDateRange()" class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-1 rounded-md transition-all active:scale-95">ค้นหา</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row lg:flex-col justify-between items-end gap-1.5 text-right w-full lg:w-auto">
+                    <div class="text-xs text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                        <span>ระบบรายงานน้ำประปาอัจฉริยะ (MWA Smart Dashboard v2.6)</span>
+                    </div>
+                    <span class="font-mono text-[10px] text-slate-600 tracking-wider">P-HS-HACCP-REV-15 REV 03 • CONFIDENTIAL</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
